@@ -1,0 +1,53 @@
+{
+ "rows": [
+  {
+   "config": "Original lab agent",
+   "pct": 97.8,
+   "worst": 731,
+   "verdict": "Baseline"
+  },
+  {
+   "config": "+ No 'tomorrow' value on the last day",
+   "pct": 87.2,
+   "worst": 537,
+   "verdict": "Worse: the caf\u00e9 keeps trading after day 30, so this was wrong. Dropped"
+  },
+  {
+   "config": "Random starting stock only",
+   "pct": 96.3,
+   "worst": 703,
+   "verdict": "Small loss on its own"
+  },
+  {
+   "config": "Learning rate per situation only",
+   "pct": 99.6,
+   "worst": 745,
+   "verdict": "Biggest single gain"
+  },
+  {
+   "config": "Random start + per-situation rate",
+   "pct": 99.5,
+   "worst": 746,
+   "verdict": "Strong"
+  },
+  {
+   "config": "\u2026+ Double Q (zero start)",
+   "pct": 93.4,
+   "worst": 665,
+   "verdict": "Worse: underrates rarely seen stock levels"
+  },
+  {
+   "config": "\u2026+ Double Q + optimistic start",
+   "pct": 99.0,
+   "worst": 732,
+   "verdict": "Optimistic start fixes Double Q"
+  },
+  {
+   "config": "Random start + per-situation rate + average of 3",
+   "pct": 99.6,
+   "worst": 749,
+   "verdict": "Best and steadiest: new lab default"
+  }
+ ],
+ "note": "Profit is the exact expected monthly profit of each learned strategy, as a share of the best possible (AED 754, solved exactly). The dashboard's agent uses random starts, per-situation learning rates, optimistic start, Double Q and an average of 3, because on the caf\u00e9 data the optimistic start mattered most."
+}

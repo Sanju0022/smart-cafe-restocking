@@ -1,0 +1,11 @@
+# Python packages for the notebook, the lab files and the data generator
+numpy>=1.26
+pandas>=2.1
+matplotlib>=3.8
+jupyter>=1.0
+nbformat>=5.9
+nbconvert>=7.0
+ipykernel>=6.0
+playwright>=1.40     # used by the notebook's dashboard-vs-notebook check; then run: playwright install chromium
+streamlit>=1.30      # only for the original lab app (lab/app.py)
+# Also needed: Node.js 18+ (the notebook runs dashboard/engine.js with node)

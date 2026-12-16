@@ -1,0 +1,30 @@
+[
+ {
+  "config": "Per-visit learning rate only",
+  "profit": 750.6874203073781,
+  "pct": 99.5568956640391,
+  "worst": 745.3279161608925,
+  "structured_pct": 99.05795145951926
+ },
+ {
+  "config": "Exploring starts + per-visit rate + ensemble of 3",
+  "profit": 751.1322976359615,
+  "pct": 99.61589572796309,
+  "worst": 749.0896361209013,
+  "structured_pct": 99.781183040056
+ },
+ {
+  "config": "+ Double Q with optimistic start",
+  "profit": 746.7997532260297,
+  "pct": 99.04130947526848,
+  "worst": 731.8848197434827,
+  "structured_pct": 99.27847965350021
+ },
+ {
+  "config": "Exploring starts + per-visit rate + optimistic start",
+  "profit": 748.801773611007,
+  "pct": 99.30681936552725,
+  "worst": 743.4898073915454,
+  "structured_pct": 99.43716438191247
+ }
+]

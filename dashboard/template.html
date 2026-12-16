@@ -1,0 +1,615 @@
+<title>Smart Café Restock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/*__FONTS__*/
+/* Layout: sticky café header (title, tabs, filter rail) over one working column; each tab is a stack of panels, each chart followed by a plain-language takeaway. */
+:root {
+  --bg: #f4f5f1; --surface: #ffffff; --surface-2: #eceee8; --ink: #1d221e; --ink-2: #4a524b; --ink-3: #6b736b;
+  --line: #d9ddd4; --accent: #0d6b57; --accent-ink: #ffffff; --accent-soft: #d8ebe4; --focus: #0d6b57;
+  --good: #0a7d0a; --good-bg: #e2f2df; --warn: #8a5a00; --warn-bg: #fbefd2; --crit: #b52f2f; --crit-bg: #f8e1df;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --hist: #8b918a; --smart: #0d6b57; --rl: #6250d6;
+  --div-neg: #2a78d6; --div-pos: #e34948; --div-mid: #f0efec; --waste: #fab219;
+  --grid: rgba(29,34,30,0.08); --learn-bg: #efeafc; --learn-ink: #3f2f9e;
+  --display: "Young Serif", Georgia, "Times New Roman", serif;
+  --body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121512; --surface: #1a1e1a; --surface-2: #232823; --ink: #eceee8; --ink-2: #c0c6bd; --ink-3: #959d93;
+  --line: #303630; --accent: #43b598; --accent-ink: #0a1410; --accent-soft: #1d3830; --focus: #43b598;
+  --good: #4cc24c; --good-bg: #183018; --warn: #f0b43c; --warn-bg: #352a10; --crit: #ef7a7a; --crit-bg: #3a1c1c;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --hist: #9aa198; --smart: #43b598; --rl: #9085e9;
+  --div-neg: #3987e5; --div-pos: #e66767; --div-mid: #383835;
+  --grid: rgba(236,238,232,0.08); --learn-bg: #26223d; --learn-ink: #c9c1ff; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #121512; --surface: #1a1e1a; --surface-2: #232823; --ink: #eceee8; --ink-2: #c0c6bd; --ink-3: #959d93;
+  --line: #303630; --accent: #43b598; --accent-ink: #0a1410; --accent-soft: #1d3830; --focus: #43b598;
+  --good: #4cc24c; --good-bg: #183018; --warn: #f0b43c; --warn-bg: #352a10; --crit: #ef7a7a; --crit-bg: #3a1c1c;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --hist: #9aa198; --smart: #43b598; --rl: #9085e9;
+  --div-neg: #3987e5; --div-pos: #e66767; --div-mid: #383835;
+  --grid: rgba(236,238,232,0.08); --learn-bg: #26223d; --learn-ink: #c9c1ff; color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); font-weight: 400; text-wrap: balance; margin: 0; letter-spacing: 0.005em; }
+h2 { font-size: 1.45rem; } h3 { font-size: 1.08rem; }
+p { margin: 0; }
+a { color: var(--accent); }
+.muted { color: var(--ink-3); } .ink2 { color: var(--ink-2); } .small { font-size: 0.82rem; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); font-weight: 600; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* header */
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-row { display: flex; align-items: center; gap: 10px 20px; flex-wrap: wrap; padding-block: 12px 6px; }
+.brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.brand h1 { font-size: 1.5rem; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); font-size: 0.8rem; min-width: 0; }
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+.top-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+nav.tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+nav.tabs::-webkit-scrollbar { display: none; }
+nav.tabs button { background: none; border: 0; padding: 8px 12px 10px; color: var(--ink-2); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; font-weight: 500; font-size: 0.92rem; }
+nav.tabs button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+nav.tabs button:hover { color: var(--ink); }
+.rail { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding-block: 8px; border-top: 1px solid var(--line); font-size: 0.85rem; }
+.rail .grp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.rail select { padding: 4px 8px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); }
+.ichip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: var(--surface); padding: 3px 9px; border-radius: 999px; cursor: pointer; font-size: 0.82rem; }
+.ichip[aria-pressed="false"] { opacity: 0.55; text-decoration: line-through; }
+.switch { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+.switch input { accent-color: var(--rl); width: 16px; height: 16px; }
+
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 7px 13px; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 0.9rem; }
+.btn:hover { border-color: var(--ink-3); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.07); }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn.small { padding: 4px 10px; font-size: 0.82rem; }
+
+main { padding-block: 22px 60px; }
+section.view { display: grid; gap: 20px; }
+section.view:not([hidden]) { animation: fadein .28s ease both; }
+@keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; min-width: 0; }
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px; align-items: start; }
+.grid-side { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 860px) { .grid-side { grid-template-columns: minmax(0, 1fr); } }
+.stack { display: grid; gap: 14px; min-width: 0; }
+
+/* summary / KPI tiles */
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.summary > div { padding: 14px 18px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-width: 0; margin-right: -1px; margin-bottom: -1px; }
+.summary .big { font-family: var(--display); font-size: 1.7rem; line-height: 1.15; margin-top: 2px; }
+.summary .sub { font-size: 0.82rem; color: var(--ink-3); }
+.summary .ico { font-size: 1.1rem; margin-right: 4px; }
+.up { color: var(--good); } .down { color: var(--crit); }
+.load-in > * { animation: fadein .45s ease both; }
+.load-in > *:nth-child(2) { animation-delay: .07s; } .load-in > *:nth-child(3) { animation-delay: .14s; } .load-in > *:nth-child(4) { animation-delay: .21s; }
+
+/* overview */
+.hero { display: grid; gap: 10px; }
+.hero h2 { font-size: 1.75rem; max-width: 30ch; }
+.best { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center; background: var(--accent-soft); border-radius: var(--r); padding: 16px 18px; }
+.best .medal { font-size: 2rem; grid-row: span 2; }
+.best b { font-family: var(--display); font-weight: 400; font-size: 1.25rem; }
+.findings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+.finding { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 6px; align-content: start; }
+.finding .emo { font-size: 1.5rem; }
+.finding b { font-size: 1rem; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; }
+.step { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: grid; gap: 4px; align-content: start; background: var(--surface); }
+.step .n { font-family: var(--mono); font-size: 0.75rem; color: var(--accent); font-weight: 600; }
+.step b { font-size: 0.95rem; } .step span { font-size: 0.82rem; color: var(--ink-2); }
+
+/* explainer + learn mode */
+.tell { margin-top: 12px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: 0 8px 8px 0; font-size: 0.86rem; color: var(--ink-2); display: grid; gap: 3px; }
+.tell .k { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); font-weight: 600; }
+.tell b { color: var(--ink); font-size: 0.92rem; }
+.learn { display: none; margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--learn-bg); color: var(--learn-ink); font-size: 0.86rem; }
+body.learning .learn { display: block; }
+.learn::before { content: "💡 Learn mode · "; font-weight: 600; }
+
+/* tonight */
+.stock-form { display: grid; gap: 14px; }
+.stock-row { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.stock-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.stock-row .nm { display: flex; align-items: center; gap: 8px; font-weight: 600; min-width: 0; }
+.swatch { width: 10px; height: 10px; border-radius: 3px; flex: none; display: inline-block; }
+.stock-row .inputs { grid-column: 1 / -1; display: flex; gap: 10px; flex-wrap: wrap; }
+.field { display: grid; gap: 3px; font-size: 0.8rem; color: var(--ink-2); }
+.field input, .field select { width: 100%; padding: 6px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); font-family: var(--mono); font-size: 0.92rem; min-width: 0; }
+.field input[type="date"] { font-family: var(--body); }
+.inputs .field { flex: 1 1 120px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+.ocard { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.ocard .head { display: flex; align-items: center; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
+.ocard .head .nm { display: flex; align-items: center; gap: 8px; font-weight: 600; min-width: 0; }
+.order-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.order-num { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.order-num .n { font-family: var(--display); font-size: 2.6rem; line-height: 1; }
+.order-num .u { color: var(--ink-2); }
+.delta { font-size: 0.8rem; font-family: var(--mono); }
+.gauge { width: 92px; flex: none; text-align: center; font-size: 0.72rem; color: var(--ink-3); }
+.gauge svg { width: 92px; height: 52px; display: block; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; font-size: 0.86rem; }
+.kv dt { color: var(--ink-3); } .kv dd { margin: 0; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.why { font-size: 0.84rem; color: var(--ink-2); display: grid; gap: 4px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.why ul { margin: 0; padding: 0; display: grid; gap: 3px; }
+.why li { margin-left: 16px; }
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+.pill.good { background: var(--good-bg); color: var(--good); } .pill.warn { background: var(--warn-bg); color: var(--warn); } .pill.crit { background: var(--crit-bg); color: var(--crit); }
+.pill.neutral { background: var(--surface-2); color: var(--ink-2); }
+.pill.learnpill { background: var(--learn-bg); color: var(--learn-ink); }
+.second { font-size: 0.82rem; color: var(--ink-3); }
+.fridge { display: grid; gap: 6px; }
+.meter { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; display: flex; }
+.meter > span { height: 100%; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
+.slider { display: grid; gap: 4px; font-size: 0.84rem; color: var(--ink-2); }
+.slider .top { display: flex; justify-content: space-between; gap: 8px; }
+.slider input[type="range"] { width: 100%; accent-color: var(--accent); }
+.personas { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* tables */
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-3); font-weight: 600; }
+td.r, th.r { text-align: right; }
+td.num, td .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+td.wrap { white-space: normal; min-width: 220px; }
+tr.best td { background: var(--accent-soft); }
+tr.click { cursor: pointer; } tr.click:hover td { background: var(--surface-2); }
+.bar-cell { display: flex; align-items: center; gap: 8px; min-width: 160px; }
+.bar-cell .b { height: 10px; border-radius: 0 4px 4px 0; transition: width .5s ease; transition-delay: calc(var(--i, 0) * 60ms); }
+.settings-tbl input, .settings-tbl select { width: 84px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-family: var(--mono); font-size: 0.86rem; }
+.settings-tbl input.wide { width: 150px; font-family: var(--body); }
+.settings-tbl select { width: 120px; font-family: var(--body); }
+.log-in { width: 84px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-family: var(--mono); }
+
+/* charts */
+.chart-box { position: relative; height: 300px; }
+.chart-box.short { height: 230px; }
+.chart-box.tiny { height: 170px; }
+.legend { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: 0.82rem; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.legend i.box { height: 10px; width: 14px; border-radius: 3px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex-wrap: wrap; max-width: 100%; }
+.seg button { border: 0; background: var(--surface); padding: 6px 12px; cursor: pointer; font-size: 0.86rem; display: inline-flex; align-items: center; gap: 6px; }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+.factor-bars { display: grid; gap: 6px; }
+.factor-bars .row { display: grid; grid-template-columns: 110px 1fr 52px; gap: 8px; align-items: center; font-size: 0.85rem; }
+.factor-bars .track { height: 10px; background: var(--surface-2); border-radius: 4px; position: relative; }
+.factor-bars .track span { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.factor-bars .track .mid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--ink-3); }
+.hbars { display: grid; gap: 8px; }
+.hbars .row { display: grid; grid-template-columns: minmax(90px, 150px) 1fr; gap: 10px; align-items: center; font-size: 0.85rem; }
+.stackbar { display: flex; height: 16px; border-radius: 4px; overflow: hidden; background: var(--surface-2); gap: 2px; }
+.stackbar span { display: block; height: 100%; transition: width .5s ease; }
+.heat { display: grid; gap: 2px; font-size: 0.75rem; min-width: 520px; }
+.heat .cell { height: 34px; display: grid; place-items: center; border-radius: 3px; font-family: var(--mono); font-size: 0.72rem; }
+.heat .hd { display: grid; place-items: center; color: var(--ink-3); text-align: center; line-height: 1.1; padding: 2px; }
+.heat .rh { display: flex; align-items: center; color: var(--ink-2); padding-right: 6px; }
+.mini-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; }
+.ladder { display: grid; gap: 10px; }
+.rung { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); }
+.rung .rank { font-family: var(--display); font-size: 1.4rem; color: var(--accent); line-height: 1; padding-top: 2px; grid-row: span 2; }
+.rung .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.matrix { position: relative; aspect-ratio: 1.5; border: 1px solid var(--line); border-radius: var(--r); background: linear-gradient(to right, transparent 49.8%, var(--line) 49.8%, var(--line) 50.2%, transparent 50.2%), linear-gradient(to bottom, transparent 49.6%, var(--line) 49.6%, var(--line) 50.4%, transparent 50.4%); }
+.matrix .q { position: absolute; font-size: 0.7rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.06em; padding: 6px 8px; }
+.matrix .dotm { position: absolute; transform: translate(-50%, -50%); width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-family: var(--mono); font-size: 0.8rem; font-weight: 600; border: 2px solid var(--surface); }
+.gloss { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
+.term { border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; background: var(--surface); display: grid; gap: 4px; align-content: start; }
+.term b { font-size: 0.95rem; }
+.term .ex { font-size: 0.82rem; color: var(--ink-3); }
+.feed-counters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 10px; }
+.counter { border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; background: var(--surface); }
+.counter .v { font-family: var(--display); font-size: 1.35rem; }
+tr.flash td { animation: flash 1.2s ease; }
+@keyframes flash { from { background: var(--accent-soft); } to { background: transparent; } }
+
+.note { font-size: 0.84rem; color: var(--ink-2); background: var(--surface-2); border-radius: 8px; padding: 10px 12px; }
+.note.warn { background: var(--warn-bg); color: var(--warn); }
+.note.crit { background: var(--crit-bg); color: var(--crit); }
+.toggles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+.toggle { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.toggle input { margin-top: 4px; accent-color: var(--accent); }
+.toggle b { display: block; font-weight: 600; font-size: 0.9rem; }
+.toggle span { font-size: 0.8rem; color: var(--ink-3); }
+.progress { height: 6px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.progress span { display: block; height: 100%; background: var(--accent); width: 0; transition: width .2s; }
+.busy { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-size: 0.85rem; z-index: 20; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 8px; font-size: 0.88rem; z-index: 21; max-width: calc(100% - 32px); }
+.policy-key { display: inline-flex; align-items: center; gap: 7px; }
+.policy-key i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+code { font-family: var(--mono); font-size: 0.85em; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+@media (max-width: 640px) { header.top { position: static; } body::before { display: none; } }
+@media (max-width: 520px) { .order-num .n { font-size: 2.2rem; } .summary .big { font-size: 1.4rem; } .brand h1 { font-size: 1.3rem; } .hero h2 { font-size: 1.4rem; } .rail .switch { margin-left: 0 !important; } }
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="top-row">
+      <div class="brand">
+        <h1>Smart Café Restock</h1>
+        <span class="chip"><span class="dot"></span><span id="data-chip-text">Loading…</span></span>
+      </div>
+      <div class="top-actions">
+        <label class="btn" for="file-sales">Upload sales CSV</label>
+        <input type="file" id="file-sales" accept=".csv,text/csv" hidden>
+        <button class="btn" id="btn-sample" hidden>Use sample data</button>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" aria-selected="true" data-view="overview">Overview</button>
+      <button role="tab" aria-selected="false" data-view="eda">Data &amp; EDA</button>
+      <button role="tab" aria-selected="false" data-view="forecast">Forecast</button>
+      <button role="tab" aria-selected="false" data-view="ai">AI training</button>
+      <button role="tab" aria-selected="false" data-view="score">Scoreboard</button>
+      <button role="tab" aria-selected="false" data-view="tuning">Tuning</button>
+      <button role="tab" aria-selected="false" data-view="order">Tonight's order</button>
+      <button role="tab" aria-selected="false" data-view="live">Live feed</button>
+      <button role="tab" aria-selected="false" data-view="insights">Insights</button>
+      <button role="tab" aria-selected="false" data-view="log">Daily log</button>
+      <button role="tab" aria-selected="false" data-view="settings">Settings</button>
+      <button role="tab" aria-selected="false" data-view="data">Your data</button>
+      <button role="tab" aria-selected="false" data-view="glossary">Glossary</button>
+    </nav>
+    <div class="rail" id="rail">
+      <div class="grp"><span class="label">Plan</span>
+        <select id="f-plan" aria-label="Plan to compare with your orders"><option value="smart">Forecast plan</option><option value="rl">AI agent (RL)</option><option value="historic">Your actual orders</option></select></div>
+      <div class="grp"><span class="label">Items</span><span id="f-items" class="grp"></span></div>
+      <div class="grp"><span class="label">History</span>
+        <select id="f-period" aria-label="History period"><option value="all">Whole history</option><option value="365">Last 12 months</option><option value="180">Last 6 months</option><option value="90">Last 90 days</option></select></div>
+      <label class="switch" style="margin-left:auto"><input type="checkbox" id="f-learn"> Learn mode</label>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="data-alerts"></div>
+
+  <!-- ===================== OVERVIEW ===================== -->
+  <section class="view" id="view-overview">
+    <div class="panel hero">
+      <span class="label">The business question</span>
+      <h2>How much of each fresh item should the café order each night, so little is thrown away, few customers leave empty-handed, and regulars keep coming back?</h2>
+      <p class="ink2" style="max-width:75ch">Every evening the café orders croissants, sandwiches, juice and milk for the next day. Order too much and it goes in the bin. Order too little and customers walk out, and some regulars stop coming. This dashboard learns the café's demand from its sales history and recommends tonight's order.</p>
+      <div class="actions" style="margin-top:4px"><button class="btn primary" data-go="order">See tonight's order</button><button class="btn" data-go="score">See the evidence</button></div>
+    </div>
+    <div class="summary load-in" id="ov-kpis"></div>
+    <div class="best" id="ov-best"></div>
+    <div><h3 style="margin-bottom:10px">Three things the data says</h3><div class="findings load-in" id="ov-findings"></div></div>
+    <div class="panel">
+      <div class="panel-head"><h3>How the dashboard decides</h3></div>
+      <div class="steps" id="ov-steps"></div>
+      <div class="learn">Think of it like a weather forecast for customers. It looks at past days, finds the patterns (weekends, Ramadan, holidays, the last few weeks), predicts tomorrow with a likely range, then picks an order that covers most days without overfilling the bin.</div>
+    </div>
+  </section>
+
+  <!-- ===================== EDA ===================== -->
+  <section class="view" id="view-eda" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>Data quality</h2><span class="muted small" id="eda-range"></span></div>
+      <div class="summary" id="eda-tiles"></div>
+      <div class="tbl-wrap" style="margin-top:14px" id="eda-missing"></div>
+      <div class="tell" id="tell-quality"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>How many customers want each item on a day</h3><span class="label">estimated demand, per day</span></div>
+      <div class="mini-grid" id="eda-hists"></div>
+      <div class="tell" id="tell-hist"></div>
+      <div class="learn">A histogram is a row of buckets: each bar counts how many days had that many customers. A wide spread means the item is hard to predict and needs more safety stock.</div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h3>Sold-out days vs normal days</h3></div>
+        <div class="hbars" id="eda-balance"></div>
+        <div class="legend" style="margin-top:10px" id="eda-balance-legend"></div>
+        <div class="tell" id="tell-balance"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Average day of the week</h3></div>
+        <div class="legend" id="eda-week-legend"></div>
+        <div class="chart-box short" style="margin-top:8px"><canvas id="eda-week" aria-label="Average demand by weekday"></canvas></div>
+        <div class="tell" id="tell-week"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>What moves together</h3><span class="label">correlation of daily demand and calendar</span></div>
+      <div class="tbl-wrap"><div class="heat" id="eda-heat"></div></div>
+      <div class="legend" style="margin-top:10px"><span><i class="box" style="background:var(--div-neg)"></i>Move in opposite directions (−1)</span><span><i class="box" style="background:var(--div-mid);border:1px solid var(--line)"></i>No link (0)</span><span><i class="box" style="background:var(--div-pos)"></i>Move together (+1)</span></div>
+      <div class="tell" id="tell-heat"></div>
+      <div class="learn">Correlation is like two friends' moods: +1 means when one is busy the other is too, −1 means one is busy when the other is quiet, 0 means no connection. It shows a link, not a cause.</div>
+    </div>
+  </section>
+
+  <!-- ===================== FORECAST ===================== -->
+  <section class="view" id="view-forecast" hidden>
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Demand, sales and the next 14 days</h2>
+        <div class="seg" id="fc-items" role="group" aria-label="Item"></div>
+      </div>
+      <div class="legend" id="fc-legend"></div>
+      <div class="chart-box" style="margin-top:10px"><canvas id="fc-chart" aria-label="Forecast chart"></canvas></div>
+      <div class="tell" id="tell-fc"></div>
+      <div class="learn">When you sell out at 2 pm, the customers who came at 3, 5 and 8 pm never show up in your sales. It's like counting only the people who got a seat in a full restaurant. The dashboard uses the time you ran out and your usual hourly pattern to estimate how many people really wanted the item.</div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h3>Hidden demand</h3><span class="label" id="fc-hidden-period"></span></div>
+        <div id="fc-hidden"></div>
+        <div class="tell" id="tell-hidden"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Forecast accuracy</h3><span class="label">last 8 weeks, 1 day ahead</span></div>
+        <div id="fc-accuracy"></div>
+        <div class="tell" id="tell-acc"></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h3>What moves demand</h3></div>
+        <div id="fc-drivers"></div>
+        <div class="tell" id="tell-drivers"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Next 14 days</h3></div>
+        <div class="tbl-wrap" id="fc-table"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== AI ===================== -->
+  <section class="view" id="view-ai" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>Reinforcement learning agent</h2><span class="muted small" id="ai-status"></span></div>
+      <p class="ink2" style="max-width:70ch">The agent practises ordering on your history. Each simulated day it picks how full to stock (a multiple of the forecast), sees the day's profit, waste, sell-outs and lost regulars, and updates its table. Turn the accuracy fixes on and off, then retrain to see what each one does.</p>
+      <div class="learn">Q-learning is like a new barista learning to order: at first they guess, and over thousands of practice days they write down which choice worked best in each situation. "Exploration" is trying something new now and then, so they don't get stuck on their first habit.</div>
+      <div class="toggles" style="margin-top:14px" id="ai-toggles"></div>
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:14px">
+        <label class="field" style="width:200px">Practice runs per item
+          <select id="ai-episodes"><option value="600">600 (quick)</option><option value="1500" selected>1,500</option><option value="3000">3,000 (slow)</option></select>
+        </label>
+        <button class="btn primary" id="btn-train">Train the agent</button>
+        <div style="flex:1;min-width:160px"><div class="progress"><span id="ai-progress"></span></div></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h3>Learning curve</h3><span class="label">profit per day while practising</span></div>
+        <div class="legend" id="lc-legend"></div>
+        <div class="chart-box short" style="margin-top:8px"><canvas id="lc-chart" aria-label="Learning curve"></canvas></div>
+        <div class="tell" id="tell-lc"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>What it learned</h3><span class="label">stock up to × forecast</span></div>
+        <div class="tbl-wrap" id="ai-policy"></div>
+        <div id="ai-result" style="margin-top:12px"></div>
+        <div class="tell" id="tell-policy"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Lab experiment: which accuracy fixes helped</h3><span class="label">original single-item café, 8 trainings each</span></div>
+      <div class="tbl-wrap" id="lab-ablation"></div>
+      <div class="tell" id="tell-lab"></div>
+    </div>
+  </section>
+
+  <!-- ===================== SCOREBOARD ===================== -->
+  <section class="view" id="view-score" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2 id="score-title">Replay of the last 90 days</h2><span class="muted small" id="score-sub"></span></div>
+      <div class="tbl-wrap" id="score-table"></div>
+      <div class="tell" id="tell-score"></div>
+      <div class="learn">A replay is a flight simulator for ordering. We take the real days from the last three months and ask: if we had ordered this way instead, what would have happened? Every plan faces the same customers and the same late deliveries, so the comparison is fair.</div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Extra profit compared with your actual orders</h3></div>
+      <div class="legend" id="cum-legend"></div>
+      <div class="chart-box short" style="margin-top:8px"><canvas id="cum-chart" aria-label="Cumulative extra profit"></canvas></div>
+      <div class="tell" id="tell-cum"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>By item</h3><span class="muted small">click a row to open its forecast</span></div>
+      <div class="tbl-wrap" id="score-items"></div>
+      <div class="tell" id="tell-items"></div>
+    </div>
+  </section>
+
+  <!-- ===================== TUNING ===================== -->
+  <section class="view" id="view-tuning" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>Before and after tuning</h2><span class="muted small">same replay, two ways of choosing the stock level</span></div>
+      <p class="ink2" style="max-width:75ch">The one setting that matters is the <b>service level</b>: how often the stock should be enough. "Before" uses the textbook rule from the costs. "After" tries every level from 30% to 99.5% on the 180 days before the replay and keeps the most profitable one (a grid search). The days are in time order, so the result is checked on later days rather than on shuffled folds.</p>
+      <div class="learn">Tuning is like adjusting the oven temperature: the recipe gives a starting point (the rule of thumb), then you bake test batches at several temperatures and keep the one that tastes best.</div>
+      <div class="mini-grid" id="tune-bars" style="margin-top:14px"></div>
+      <div class="legend" style="margin-top:10px"><span><i class="box" style="background:var(--hist)"></i>Before: rule of thumb</span><span><i class="box" style="background:var(--smart)"></i>After: tuned</span></div>
+      <div class="tell" id="tell-tune"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Profit at every service level</h3><span class="muted small">180 days before the replay</span></div>
+      <div class="legend" id="q-legend"></div>
+      <div class="chart-box short" style="margin-top:8px"><canvas id="q-chart" aria-label="Service level tuning"></canvas></div>
+      <div class="tbl-wrap" style="margin-top:14px" id="q-table"></div>
+      <div class="tell" id="tell-q"></div>
+    </div>
+  </section>
+
+  <!-- ===================== TONIGHT ===================== -->
+  <section class="view" id="view-order" hidden>
+    <div class="summary" id="summary-strip"></div>
+    <div class="panel">
+      <div class="panel-head"><h3>What-if desk</h3><span class="pill learnpill">Model-based what-if (not causal)</span></div>
+      <div class="personas" id="personas"></div>
+      <div class="sliders" style="margin-top:14px" id="whatif"></div>
+      <p class="muted small" style="margin-top:10px">The sliders change the model's assumptions, not the real world. A +20% demand slider shows what the plan would order if you expected 20% more customers. It doesn't mean ordering more brings them in.</p>
+    </div>
+    <div class="grid-side">
+      <div class="panel">
+        <div class="panel-head"><h2>Count the stock</h2></div>
+        <div class="stock-form">
+          <label class="field">Ordering for<input type="date" id="plan-date"></label>
+          <p class="muted small" id="plan-hint"></p>
+          <div id="stock-rows" class="stock-form"></div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="panel">
+          <div class="panel-head">
+            <h2 id="order-title">Order</h2>
+            <div class="actions">
+              <button class="btn" id="btn-copy">Copy order list</button>
+              <button class="btn" id="btn-dl-order" hidden>Download order sheet</button>
+              <button class="btn primary" id="btn-save-plan" hidden>Save to daily log</button>
+            </div>
+          </div>
+          <p class="muted small" id="order-plan-note"></p>
+          <div class="fridge" id="fridge"></div>
+        </div>
+        <div class="cards" id="order-cards"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== LIVE ===================== -->
+  <section class="view" id="view-live" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>Live feed</h2><span class="pill neutral">Simulated replay of past days, not live sales</span></div>
+      <p class="ink2" style="max-width:75ch">Watch the replay day by day, as if the plan had run the café. Each new day shows customers, sales and profit for the plan you picked and for your actual orders.</p>
+      <div class="actions" style="margin-top:12px;align-items:end">
+        <button class="btn primary" id="live-play">Play</button>
+        <button class="btn" id="live-reset">Restart</button>
+        <label class="field" style="width:175px">Speed<select id="live-speed"><option value="1">1 day / sec</option><option value="2" selected>2 days / sec</option><option value="5">5 days / sec</option><option value="12">12 days / sec</option></select></label>
+        <span class="muted small" id="live-pos" style="align-self:center"></span>
+      </div>
+    </div>
+    <div class="feed-counters" id="live-counters"></div>
+    <div class="panel">
+      <div class="panel-head"><h3>Running gap</h3></div>
+      <div class="chart-box short"><canvas id="live-chart" aria-label="Running profit gap"></canvas></div>
+      <div class="tell" id="tell-live"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Latest days</h3></div>
+      <div class="tbl-wrap" id="live-table"></div>
+    </div>
+  </section>
+
+  <!-- ===================== INSIGHTS ===================== -->
+  <section class="view" id="view-insights" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>Recommendations</h2><span class="muted small">ranked by value for the effort</span></div>
+      <div class="ladder" id="ins-ladder"></div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h3>Effort vs impact</h3></div>
+        <div class="matrix" id="ins-matrix"></div>
+        <div class="tell" id="tell-matrix"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Conclusions</h3></div>
+        <div id="ins-conclusions" style="display:grid;gap:10px"></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h3>Where AI fits next</h3></div>
+        <div id="ins-next" style="display:grid;gap:10px"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Limits of this analysis</h3></div>
+        <ul id="ins-limits" style="margin:0;padding-left:18px;display:grid;gap:6px;font-size:.9rem" class="ink2"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== LOG ===================== -->
+  <section class="view" id="view-log" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>Log a day</h2><span class="muted small" id="log-status"></span></div>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+        <label class="field" style="width:180px">Date<input type="date" id="log-date"></label>
+        <button class="btn" id="btn-log-fill">Fill from plan</button>
+      </div>
+      <div class="tbl-wrap" style="margin-top:12px" id="log-form"></div>
+      <div class="actions" style="margin-top:12px"><button class="btn primary" id="btn-log-save">Save day</button></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>Saved days</h3><span class="muted small">saved days join the sales history and update every forecast</span></div>
+      <div class="tbl-wrap" id="log-list"></div>
+    </div>
+  </section>
+
+  <!-- ===================== SETTINGS ===================== -->
+  <section class="view" id="view-settings" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>Items</h2><button class="btn small" id="btn-reset">Reset to defaults</button></div>
+      <div class="tbl-wrap"><table class="settings-tbl" id="set-items"></table></div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h3>Customers who get turned away</h3></div>
+        <div style="display:grid;gap:12px" id="set-churn"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h3>Fridge, supplier and replay</h3></div>
+        <div style="display:grid;gap:12px" id="set-other"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== DATA ===================== -->
+  <section class="view" id="view-data" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>Your sales file</h2></div>
+      <div style="display:grid;gap:12px;max-width:80ch">
+        <p class="ink2">Upload one row per day per item. Only <code>date</code>, <code>item</code> and <code>sold</code> are required; every extra column makes the plan sharper. Your file stays in this browser tab.</p>
+        <div class="tbl-wrap"><table id="col-guide"></table></div>
+        <div class="actions">
+          <button class="btn" id="btn-dl-template" hidden>Download template</button>
+          <button class="btn" id="btn-dl-data" hidden>Download cleaned data with estimated demand</button>
+          <button class="btn" id="btn-dl-pred" hidden>Download 14-day forecast</button>
+          <label class="btn" for="file-profile">Upload hourly sales pattern (optional)</label>
+          <input type="file" id="file-profile" accept=".csv,text/csv" hidden>
+        </div>
+        <p class="muted small">Hourly pattern file: columns <code>item, hour, share_normal, share_ramadan</code> (share of a day's sales in each hour from 7 to 21). Without it a typical café pattern is used.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h3>What's loaded</h3></div>
+      <div class="tbl-wrap" id="data-summary"></div>
+    </div>
+  </section>
+
+  <!-- ===================== GLOSSARY ===================== -->
+  <section class="view" id="view-glossary" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>Glossary</h2><span class="muted small">the words on this dashboard, in everyday language</span></div>
+      <div class="gloss" id="gloss"></div>
+    </div>
+  </section>
+</main>
+<div class="busy" id="busy" hidden>Updating numbers…</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>/*__CHART__*/</script>
+<script id="engine-src">
+/*__ENGINE__*/
+</script>
+<script id="sample-data" type="application/json">/*__DATA__*/</script>
+<script>
+/*__APP__*/
+</script>
